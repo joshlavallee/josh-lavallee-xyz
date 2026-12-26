@@ -33,5 +33,13 @@ jobs:
       - name: Deploy to S3
         run: aws s3 sync ./dist s3://${{ secrets.BUCKET_NAME }}
 
+      # S3 answers /village only if a file has exactly that name. Without it the page still opens, but as a 404, and shared links get no preview.
+      - name: Give Each Page Its Own Address
+        run: |
+          for page in dist/*/index.html; do
+            name=$(basename "$(dirname "$page")")
+            aws s3 cp "$page" "s3://${{ secrets.BUCKET_NAME }}/$name" --content-type "text/html"
+          done
+
       - name: Create CloudFront Invalidation
         run: aws cloudfront create-invalidation --distribution-id ${{ secrets.DISTRIBUTION_ID }} --paths "/*"
