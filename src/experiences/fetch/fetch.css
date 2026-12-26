@@ -1,0 +1,5 @@
+/* Fetch only. The shared scoreboard and toast rules are in styles.css. */
+/* A dark pill behind the words keeps them readable over a bright sky: white on it is at least 6:1. */
+.fetch-toast { top: 15%; width: max-content; max-width: calc(100vw - 2rem); padding: 0.3rem 1.1rem; border-radius: 1.4rem; background: rgb(8 10 20 / 64%); text-align: center; text-wrap: balance; text-shadow: none; translate: -50% 0.5rem; transition: opacity 0.3s, translate 0.3s; }
+.fetch-toast.is-visible { translate: -50% 0; }
+@media (prefers-reduced-motion: reduce) { .fetch-toast { translate: -50% 0; transition: opacity 0.3s; } }

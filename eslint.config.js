@@ -1,13 +1,9 @@
-import eslint from "@eslint/js";
-import tseslint from "typescript-eslint";
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  eslint.configs.recommended,
+  { ignores: ['dist', 'node_modules'] },
+  js.configs.recommended,
   ...tseslint.configs.recommended,
-  {
-    rules: {
-      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
-    },
-  },
-  { ignores: ["dist/", "node_modules/"] }
-);
+  { files: ['scripts/**'], languageOptions: { globals: { console: 'readonly', process: 'readonly', window: 'readonly', localStorage: 'readonly', performance: 'readonly', requestAnimationFrame: 'readonly' } } },
+)

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" class="dark" data-style="glass">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Josh Lavallee XYZ</title>
+    <meta name="description" content="Real-time graphics experiments by Josh Lavallee." />
+    <meta name="theme-color" content="#050508" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="/monogram.svg" />
+    <script>
+      try {
+        var mode = localStorage.getItem('theme-color-mode')
+        var style = localStorage.getItem('theme-ui-style')
+        if (mode === 'light') document.documentElement.classList.remove('dark')
+        if (['flat', 'glass', 'paper'].includes(style)) document.documentElement.dataset.style = style
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="fade" aria-hidden="true"></div>
+    <div id="app"></div>
+    <noscript>This site draws real-time 3D graphics and needs JavaScript.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

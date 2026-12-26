@@ -1,0 +1,18 @@
+/* Particle Peg only: the caption, the landmark dots and the photo viewer. */
+[data-route='particlepeg'] .caption { align-items: flex-end; gap: 0.7rem 1.2rem; }
+[data-route='particlepeg'] .caption h1 { text-wrap: balance; }
+.peg-count { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.15rem; }
+.peg-dots { display: flex; margin-left: -0.45rem; }
+.peg-dots button { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.peg-dots button::before { content: ''; width: 0.45rem; height: 0.45rem; border-radius: 99px; background: var(--foreground); opacity: 0.5; transition: width 0.25s ease, opacity 0.25s ease, background 0.25s ease; }
+.peg-dots button:hover::before { opacity: 0.9; }
+.peg-dots button[aria-current='true']::before { width: 1.1rem; opacity: 1; }
+.photo-view figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; height: 100%; margin: 0; }
+.photo-view figcaption { padding: 0.7rem 1rem max(0.9rem, env(safe-area-inset-bottom)); color: #f4f4f6; text-align: center; font-size: 0.95rem; }
+.photo-view img { min-height: 0; }
+
+@media (max-width: 640px) {
+  [data-route='particlepeg'] .caption { left: max(1.25rem, env(safe-area-inset-left)); bottom: max(1.2rem, env(safe-area-inset-bottom)); right: 1.25rem; flex-direction: column; align-items: flex-start; }
+  [data-route='particlepeg'] .caption-actions { padding-right: 4.2rem; flex-wrap: wrap; }
+  [data-route='particlepeg'] .caption::before { height: 15rem; }
+}
