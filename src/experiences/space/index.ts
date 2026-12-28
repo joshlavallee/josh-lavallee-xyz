@@ -6,12 +6,13 @@ import { clamp, damp, smoothstep } from '../../core/math'
 import { preferences } from '../../core/preferences'
 import { createAtmosphere } from './atmosphere'
 import { DriftingBody, type Solid } from './drift'
-import { FLECK, GAS, SPARK, createDebris, createLamps, createSpecks } from './effects'
+import { FLECK, GAS, SPARK, createLamps, createSpecks } from './effects'
 import { BODY_SPHERES, PACK_CENTRE, TETHER_CLIP, createExplorer } from './explorer'
 import { keepOutDistance, keepOutNormal, shipDistance, shipNormal } from './hull-shape'
 import { addRimLight, type RimLight } from './rim'
 import { createReflections } from './reflections'
 import { createShip } from './ship'
+import { createSpectrum } from './spectrum'
 import { createSwarm } from './swarm'
 import { ROPE_GIVE, Rope, createTetherMesh, holdOnLine, payOut } from './tether'
 
@@ -24,8 +25,6 @@ const CAMERA_REST = new Vector3(0, 0, 9)
 const HOME_TALL = new Vector3(-1.12, 0.32, -1.4)
 const HOME_WIDE = new Vector3(-2.45, 0.1, 0.2)
 /** The tether's full length on a tall screen and on a wide one: long enough to be thrown about, short enough to stay near the frame. */
-/** Speed given by Push off, per metre to its target: tuned so the astronaut just reaches it before drifting back. */
-const PUSH_SPEED = 1.25
 const TETHER_TALL = 4.8
 const TETHER_WIDE = 7.5
 /** Mixed into the planet's hue so its light on metal is a little yellowed and never a pure primary. */
@@ -73,13 +72,13 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
   ship.group.add(lamps.points)
   const specks = createSpecks(384)
   const swarm = createSwarm(isHigh)
-  const debris = createDebris(isHigh ? 34 : 16, ship.frameMaterial)
+  const spectrum = createSpectrum()
   const rope = new Rope(isHigh ? 30 : 20)
   const tetherMaterial = new MeshStandardMaterial({ color: '#2b3032', flatShading: true, roughness: 0.55, metalness: 0.4, side: DoubleSide, envMap: reflections.texture, envMapIntensity: 0.6 })
   addRimLight(tetherMaterial, rim, 0.3)
   const tether = createTetherMesh(rope, tetherMaterial)
 
-  scene.add(atmosphere.group, ship.group, explorer.group, tether.mesh, specks.points, debris.mesh, swarm.mesh)
+  scene.add(atmosphere.group, ship.group, explorer.group, tether.mesh, specks.points, swarm.mesh, spectrum.mesh)
 
   const body = new DriftingBody(0.22)
   const home = HOME_WIDE.clone()
@@ -107,11 +106,9 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
   const clock = new FixedStep(1 / 120, 6)
   let isHeld = false
   let isPlaced = false
-  let isInfrared = false
   let infrared = 0
   let lineOut = 2
   let tetherLength = TETHER_WIDE
-  let reelTime = 0
   let puffWait = 0
   let knockWait = 0
   let hardestKnock = 0
@@ -145,7 +142,6 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
     // Hold the figure where it was caught, so it does not jump to centre itself under the pointer.
     if (raycaster.ray.intersectPlane(dragPlane, dragPoint)) grabOffset.copy(body.position).sub(dragPoint)
     else grabOffset.set(0, 0, 0)
-    reelTime = 0
     canvas.style.cursor = 'grabbing'
   }, { signal: events.signal })
   const letGo = () => {
@@ -157,7 +153,7 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
   // Arrow keys or WASD fire the astronaut's thrusters.
   window.addEventListener('keydown', (event) => {
     const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-    if (!THRUST_KEYS[key] || event.metaKey || event.ctrlKey || event.altKey || (event.target as Element).closest?.('button, a, input, [popover]')) return
+    if (!THRUST_KEYS[key] || event.metaKey || event.ctrlKey || event.altKey || (event.target as Element).closest?.('input, [popover]')) return
     pressedKeys.add(key)
     event.preventDefault()
   }, { signal: events.signal })
@@ -172,10 +168,8 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
       force.set((dragPoint.x - position.x) * 70 - velocity.x * 13, (dragPoint.y - position.y) * 70 - velocity.y * 13, (dragPoint.z - position.z) * 70 - velocity.z * 13)
       force.clampLength(0, 90)
     } else {
-      // Left alone, they drift slowly back to their place. Reeling in does the same, firmly.
-      const pull = reelTime > 0 ? 2.6 : 0.6
-      const drag = reelTime > 0 ? 2.2 : 0.75
-      force.set((home.x - position.x) * pull - velocity.x * drag, (home.y - position.y) * pull - velocity.y * drag, (home.z - position.z) * pull * 1.6 - velocity.z * drag * 1.5)
+      // Left alone, they drift slowly back to their place.
+      force.set((home.x - position.x) * 0.6 - velocity.x * 0.75, (home.y - position.y) * 0.6 - velocity.y * 0.75, (home.z - position.z) * 0.96 - velocity.z * 1.125)
       force.x += thrust.x * 2.6
       force.y += thrust.y * 2.6
     }
@@ -247,32 +241,11 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
 
   return {
     scene, camera,
-    controls: {
-      title: 'Space controls',
-      items: [
-        { kind: 'choice', label: 'Spectrum', value: 'visible', options: [{ value: 'visible', label: 'Visible' }, { value: 'infrared', label: 'Infrared' }], onChange: (value) => { isInfrared = value === 'infrared' } },
-        {
-          kind: 'action', label: 'Push off',
-          onPress: () => {
-            // A kick up and away from the hull, aimed at a spot that is still inside the frame.
-            reelTime = 0
-            const depth = camera.position.z - body.position.z
-            const halfHeight = depth * Math.tan((camera.fov * Math.PI) / 360)
-            const side = Math.random() < 0.5 ? -1 : 1
-            scratch.set(side * (0.25 + Math.random() * 0.4) * halfHeight * camera.aspect, (0.2 + Math.random() * 0.4) * halfHeight, body.position.z).sub(body.position)
-            // The drift home resists the kick, so it needs a little more speed than the distance alone.
-            body.velocity.addScaledVector(scratch, PUSH_SPEED)
-            body.spin.add(scratch.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2.4))
-          },
-        },
-        { kind: 'action', label: 'Reel in', onPress: () => { reelTime = 3.5 } },
-      ],
-    },
+    toggle: { label: 'Infrared', onChange: (isOn) => spectrum.set(isOn) },
     update({ delta }) {
       const isStill = preferences.reducedMotion
       const calm = isStill ? 0.25 : 1
       time += delta
-      reelTime = Math.max(reelTime - delta, 0)
       thrust.set(0, 0)
       for (const key of pressedKeys) thrust.set(thrust.x + THRUST_KEYS[key][0], thrust.y + THRUST_KEYS[key][1])
       thrust.clampLength(0, 1)
@@ -288,14 +261,13 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
       explorer.pose(time, delta, shove, calm)
       tether.update()
       ship.update(time, isStill)
-      debris.update(time * calm)
 
-      // Thrusters puff from the pack when steered, when reeling in, or when working back from a long throw.
+      // Thrusters puff from the pack when steered, or when working back from a long throw.
       aim.set(home.x - body.position.x, home.y - body.position.y, 0)
       const isSteering = thrust.lengthSq() > 0
       if (isSteering) aim.set(thrust.x, thrust.y, 0)
       puffWait -= delta
-      if (puffWait <= 0 && !isHeld && (isSteering || aim.length() > (reelTime > 0 ? 0.5 : 1.6))) {
+      if (puffWait <= 0 && !isHeld && (isSteering || aim.length() > 1.6)) {
         puffWait = isSteering ? 0.04 : 0.1
         aim.normalize().negate()
         scratch.copy(PACK_CENTRE).applyQuaternion(body.orientation).add(body.position).addScaledVector(aim, 0.3)
@@ -313,8 +285,7 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
       }
 
       // Colours follow the planet. The reflected sky is redrawn only while its colour is moving.
-      infrared = damp(infrared, isInfrared ? 1 : 0, 2.4, delta)
-      if (Math.abs(infrared - (isInfrared ? 1 : 0)) < 0.002) infrared = isInfrared ? 1 : 0
+      infrared = spectrum.update(delta, isStill)
       atmosphere.setInfrared(infrared)
       atmosphere.setCalm(isStill)
       applyColours()
@@ -347,7 +318,7 @@ export const createSpace: ExperienceFactory = async ({ renderer, canvas, pointer
       atmosphere.update(delta, planetView)
 
       const pixelRatio = renderer.getPixelRatio()
-      swarm.update(delta, infrared, isInfrared, isStill, body.position)
+      swarm.update(delta, infrared, spectrum.isInfrared, isStill, body.position)
       swarm.fit(canvas.clientWidth, canvas.clientHeight, pixelRatio, camera)
       specks.uniforms.uTime.value = time
       specks.uniforms.uPixelRatio.value = pixelRatio * (canvas.clientHeight / 800)

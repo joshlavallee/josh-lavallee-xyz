@@ -1,6 +1,4 @@
-import { AdditiveBlending, BufferAttribute, Color, BufferGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, Points, Quaternion, ShaderMaterial, TetrahedronGeometry, Vector3, type Material } from 'three'
-import { createRandom } from '../../core/math'
-import { shipDistance } from './hull-shape'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Points, ShaderMaterial, Vector3 } from 'three'
 import type { ShipLamp } from './ship'
 
 export const FLECK = 0
@@ -130,35 +128,4 @@ export function createLamps(lamps: readonly ShipLamp[]) {
   const points = new Points(geometry, material)
   points.frustumCulled = false
   return { points, uniforms: material.uniforms }
-}
-
-/** A few tiny shards adrift around the ship, turning slowly so they catch the planet's light now and then. */
-export function createDebris(count: number, material: Material) {
-  const random = createRandom(909)
-  const mesh = new InstancedMesh(new TetrahedronGeometry(1, 0), material, count)
-  mesh.frustumCulled = false
-  const shards = Array.from({ length: count }, () => {
-    const position = new Vector3()
-    // Keep clear of the hull, and of the space right in front of the lens.
-    do position.set((random() * 2 - 1) * 9, -1.5 + random() * 6.5, 4 - random() * 22)
-    while (shipDistance(position.x, position.y, position.z) < 0.8 || (position.z > 2 && Math.abs(position.x) < 2))
-    return {
-      position,
-      axis: new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize(),
-      rate: 0.15 + random() * 0.5,
-      size: new Vector3(0.02 + random() * 0.05, 0.012 + random() * 0.03, 0.02 + random() * 0.06),
-    }
-  })
-  const turn = new Quaternion()
-  const matrix = new Matrix4()
-  return {
-    mesh,
-    update(time: number) {
-      shards.forEach((shard, index) => {
-        matrix.compose(shard.position, turn.setFromAxisAngle(shard.axis, time * shard.rate + index), shard.size)
-        mesh.setMatrixAt(index, matrix)
-      })
-      mesh.instanceMatrix.needsUpdate = true
-    },
-  }
 }

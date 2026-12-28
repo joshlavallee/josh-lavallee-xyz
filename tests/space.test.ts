@@ -4,6 +4,7 @@ import { DriftingBody, type Solid } from '../src/experiences/space/drift'
 import { BODY_SPHERES, TETHER_CLIP } from '../src/experiences/space/explorer'
 import { BARREL, MAST, RIGHT_ARM, distanceInShipSpace, drumRadius, keepOutDistance, keepOutNormal, shipDistance, shipNormal, toScene, toShipSpace } from '../src/experiences/space/hull-shape'
 import { ROPE_GIVE, Rope, holdOnLine, payOut } from '../src/experiences/space/tether'
+import { createSpectrum, FLASH_PEAK, FLASH_SECONDS, flashAt } from '../src/experiences/space/spectrum'
 import { REVEAL_SECONDS, SWARM_FAR, SWARM_NEAR, moteDistance, moteJourney, revealAt, scatterMotes, stepReveal, swarmSize } from '../src/experiences/space/swarm'
 import { createRandom } from '../src/core/math'
 
@@ -254,11 +255,11 @@ describe('the infrared swarm', () => {
     expect(revealAt(0.4, 0.1)).toBeGreaterThan(revealAt(0.4, 0.45))
     expect(revealAt(0.4, 0.9)).toBe(0)
     let reveal = 0
-    for (let frame = 0; frame < 60; frame++) reveal = stepReveal(reveal, true, 1 / 60)
-    expect(reveal).toBeCloseTo(1 / REVEAL_SECONDS)
+    for (let frame = 0; frame < 12; frame++) reveal = stepReveal(reveal, true, 1 / 60)
+    expect(reveal).toBeCloseTo(0.2 / REVEAL_SECONDS)
     for (let frame = 0; frame < 600; frame++) reveal = stepReveal(reveal, true, 1 / 60)
     expect(reveal).toBe(1)
-    for (let frame = 0; frame < 60; frame++) reveal = stepReveal(reveal, false, 1 / 60)
+    for (let frame = 0; frame < 24; frame++) reveal = stepReveal(reveal, false, 1 / 60)
     expect(reveal).toBe(0)
   })
 
@@ -267,5 +268,42 @@ describe('the infrared swarm', () => {
     expect(swarmSize(true)).toBeLessThanOrEqual(18000)
     expect(swarmSize(false)).toBeLessThanOrEqual(9000)
     expect(swarmSize(false)).toBeLessThan(swarmSize(true))
+  })
+})
+
+describe('switching to infrared', () => {
+  it('flashes once: sharp up, gone in under half a second', () => {
+    expect(flashAt(0)).toBe(0)
+    expect(flashAt(FLASH_PEAK)).toBe(1)
+    expect(flashAt(0.2)).toBeLessThan(0.5)
+    expect(flashAt(FLASH_SECONDS)).toBe(0)
+    expect(FLASH_SECONDS).toBeLessThan(0.5)
+  })
+
+  it('changes the view behind the flash, both ways', () => {
+    const spectrum = createSpectrum()
+    expect(spectrum.update(1 / 60, false)).toBe(0)
+    for (const target of [1, 0]) {
+      spectrum.set(target === 1)
+      let amount = 0
+      for (let frame = 0; frame < 15; frame++) amount = spectrum.update(1 / 60, false)
+      expect(amount).toBe(target)
+      expect(spectrum.mesh.visible).toBe(true)
+      for (let frame = 0; frame < 15; frame++) spectrum.update(1 / 60, false)
+      expect(spectrum.mesh.visible).toBe(false)
+    }
+  })
+
+  it('does not flash with reduced motion, or a second time when switched back mid-flash', () => {
+    const still = createSpectrum()
+    still.set(true)
+    still.update(0.05, true)
+    expect(still.mesh.visible).toBe(false)
+    const hurried = createSpectrum()
+    hurried.set(true)
+    hurried.update(0.3, false)
+    hurried.set(false)
+    hurried.update(0.11, false)
+    expect(hurried.mesh.visible).toBe(false)
   })
 })

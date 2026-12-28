@@ -597,7 +597,7 @@ export function createShip(options: { isDetailed: boolean; reflections: Texture;
   group.updateMatrixWorld(true)
 
   return {
-    group, lamps, triangles, frameMaterial,
+    group, lamps, triangles,
     /** Tint of the thin lit edges: set it to the planet's colour. */
     edgeColor: edgeMaterial.color,
     /** Tint of the small status lights. */

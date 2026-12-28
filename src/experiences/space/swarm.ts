@@ -7,7 +7,7 @@ export const SWARM_FAR = -86
 export const SWARM_NEAR = 9.6
 const SWARM_SPAN = SWARM_NEAR - SWARM_FAR
 /** Seconds for the swarm to bloom out of the planet when infrared is switched on. */
-export const REVEAL_SECONDS = 2.2
+export const REVEAL_SECONDS = 0.7
 /** How much of the journey the leading edge of the bloom is spread over. */
 const REVEAL_EDGE = 0.2
 const STREAMS = 7
@@ -87,7 +87,7 @@ export function revealAt(reveal: number, journey: number) {
 
 /** Steps the reveal: it grows while infrared is on and drops away faster when it is switched off. */
 export function stepReveal(reveal: number, isOn: boolean, delta: number) {
-  return clamp(reveal + (isOn ? delta / REVEAL_SECONDS : -delta / 0.9), 0, 1)
+  return clamp(reveal + (isOn ? delta / REVEAL_SECONDS : -delta / 0.3), 0, 1)
 }
 
 /**

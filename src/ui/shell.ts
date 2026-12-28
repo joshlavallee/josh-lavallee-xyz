@@ -60,7 +60,7 @@ export function createShell(root: HTMLElement) {
 
   const panel = create('div', { id: 'controls', popover: 'auto', class: 'surface panel panel-controls' })
   const panelButton = create('button', { class: 'surface square', type: 'button', popovertarget: 'controls', 'aria-label': 'Scene controls' }, icon('sliders'))
-  const controlsCorner = create('div', { class: 'corner bottom-right', hidden: true }, panelButton, panel)
+  const controlsCorner = create('div', { class: 'corner bottom-right', hidden: true })
 
   const hint = create('p', { class: 'hint' })
   const overlay = create('main', { id: 'overlay' })
@@ -80,8 +80,22 @@ export function createShell(root: HTMLElement) {
       controlsCorner.hidden = true
       document.documentElement.dataset.route = route.id
     },
-    showControls(controls: Experience['controls']) {
-      controlsCorner.hidden = !controls
+    /** Fills the bottom corner with the scene's one toggle, or with a button that opens its controls. */
+    showControls({ controls, toggle }: Pick<Experience, 'controls' | 'toggle'>) {
+      controlsCorner.hidden = !controls && !toggle
+      if (toggle) {
+        const toggleButton = create('button', {
+          class: 'surface square scene-toggle', type: 'button', 'aria-pressed': 'false', 'aria-label': toggle.label, title: toggle.label,
+          onclick: () => {
+            const isOn = toggleButton.getAttribute('aria-pressed') !== 'true'
+            toggleButton.setAttribute('aria-pressed', String(isOn))
+            toggle.onChange(isOn)
+          },
+        }, icon('particles'))
+        controlsCorner.replaceChildren(toggleButton)
+        return
+      }
+      controlsCorner.replaceChildren(panelButton, panel)
       if (!controls) return
       panel.replaceChildren(...controls.items.map(renderControl))
       panelButton.setAttribute('aria-label', controls.title)

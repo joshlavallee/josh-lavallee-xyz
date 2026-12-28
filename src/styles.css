@@ -51,6 +51,8 @@ a { color: inherit; }
 .square:hover { translate: 0 -1px; }
 .square:active { translate: 0 1px; }
 .top-right { gap: 0.6rem; }
+:root .scene-toggle[aria-pressed='true'] { background: #b3261e; color: #fff; }
+.scene-toggle :is(.icon, svg) { width: 1.5rem; height: 1.5rem; }
 /* The sun shows at night and the moon by day: each is what a press will bring. */
 .mode-toggle .icon { grid-area: 1 / 1; transition: opacity 0.3s ease, rotate 0.5s ease, scale 0.5s ease; }
 .dark .mode-toggle .icon:last-child, html:not(.dark) .mode-toggle .icon:first-child { opacity: 0; rotate: 90deg; scale: 0.4; }

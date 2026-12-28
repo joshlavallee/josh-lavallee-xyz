@@ -85,7 +85,7 @@ async function openCurrentAddress() {
     }
     engine.show(experience)
     experience.addressChanged?.(search)
-    shell.showControls(experience.controls)
+    shell.showControls(experience)
     engine.start()
   } catch (error) {
     console.error(error)

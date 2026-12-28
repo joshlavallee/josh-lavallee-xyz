@@ -27,6 +27,8 @@ export interface Experience {
   readonly scene: Scene
   readonly camera: Camera
   readonly controls?: { title: string; items: Control[] }
+  /** A single on/off button, for a scene that needs no panel of controls. It starts off. */
+  readonly toggle?: { label: string; onChange(isOn: boolean): void }
   update(frame: Frame): void
   resize(width: number, height: number): void
   preferencesChanged?(): void
